@@ -3,3 +3,6 @@
 "obj/" 
 "*.user" 
 "Campus_UDB/.vs/" 
+TestResults/
+[Bb]in/
+[Oo]bj/

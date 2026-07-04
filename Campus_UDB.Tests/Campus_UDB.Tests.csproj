@@ -1,0 +1,34 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <Nullable>disable</Nullable>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+    <LangVersion>latest</LangVersion>
+  </PropertyGroup>
+
+  <!--
+    The production project (Campus_UDB.csproj) is a .NET Framework 4.7.2 WinForms
+    application that cannot be built on Linux/CI. The algorithm and data-structure
+    modules under test have no WinForms dependency, so they are compiled directly
+    into this test assembly. Compiling them here (rather than referencing the exe)
+    also gives the tests access to the `internal` types (MinHeap, TablaHash, ...).
+  -->
+  <ItemGroup>
+    <Compile Include="..\Campus_UDB\Grafo.cs" Link="Modules\Grafo.cs" />
+    <Compile Include="..\Campus_UDB\MinHeap.cs" Link="Modules\MinHeap.cs" />
+    <Compile Include="..\Campus_UDB\TablaHash.cs" Link="Modules\TablaHash.cs" />
+    <Compile Include="..\Campus_UDB\NodoHash.cs" Link="Modules\NodoHash.cs" />
+    <Compile Include="..\Campus_UDB\NodoRuta.cs" Link="Modules\NodoRuta.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />
+    <PackageReference Include="xunit" Version="2.9.2" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="2.8.2" />
+    <PackageReference Include="coverlet.collector" Version="6.0.2" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,29 @@
+name: Unit Tests
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      # The main WinForms app targets .NET Framework 4.7.2 and cannot build on
+      # Linux, so CI builds and runs only the unit-test project, which compiles
+      # the platform-independent logic modules directly.
+      - name: Restore
+        run: dotnet restore Campus_UDB.Tests/Campus_UDB.Tests.csproj
+
+      - name: Test with coverage
+        run: >-
+          dotnet test Campus_UDB.Tests/Campus_UDB.Tests.csproj
+          --configuration Release
+          --collect:"XPlat Code Coverage"
+          --settings Campus_UDB.Tests/coverlet.runsettings
