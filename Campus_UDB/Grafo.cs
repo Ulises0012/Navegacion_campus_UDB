@@ -70,79 +70,27 @@ namespace Campus_UDB
             return sb.ToString();
         }
 
-        public string RecorridoBFS(string inicio)
-        {
-            int idx = BuscarIndice(inicio);
-
-            StringBuilder sb = new StringBuilder();
-
-            sb.AppendLine($"=== RECORRIDO BFS desde: {nombres[idx]} ({inicio}) ===\n");
-
-            bool[] visitado = new bool[total];
-            Queue<int> cola = new Queue<int>();
-
-            int nivel = 0;
-            int totalVis = 0;
-
-            cola.Enqueue(idx);
-            visitado[idx] = true;
-
-            while (cola.Count > 0)
-            {
-                int nodosEnNivel = cola.Count;
-
-                StringBuilder linea = new StringBuilder($"Nivel {nivel}: ");
-
-                for (int i = 0; i < nodosEnNivel; i++)
-                {
-                    int actual = cola.Dequeue();
-
-                    linea.Append($"{nombres[actual]} ({claves[actual]})");
-
-                    if (i < nodosEnNivel - 1)
-                        linea.Append(" | ");
-
-                    totalVis++;
-
-                    for (int j = 0; j < total; j++)
-                    {
-                        if (matriz[actual, j] > 0 && !visitado[j])
-                        {
-                            visitado[j] = true;
-                            cola.Enqueue(j);
-                        }
-                    }
-                }
-
-                sb.AppendLine(linea.ToString());
-                nivel++;
-            }
-
-            sb.AppendLine($"\nTotal de edificios visitados: {totalVis}");
-
-            return sb.ToString();
-        }
-
-        public (int[] orden, int[] padre) ObtenerOrdenBFS(string inicio)
+        private (int[] orden, int[] padre, int[] nivel) CoreBFS(int idx)
         {
             bool[] visitado = new bool[total];
             int[] padre = new int[total];
+            int[] nivelArr = new int[total];
+            List<int> orden = new List<int>();
+            Queue<int> cola = new Queue<int>();
 
             for (int i = 0; i < total; i++)
+            {
                 padre[i] = -1;
-
-            Queue<int> cola = new Queue<int>();
-            List<int> orden = new List<int>();
-
-            int idx = BuscarIndice(inicio);
+                nivelArr[i] = -1;
+            }
 
             cola.Enqueue(idx);
             visitado[idx] = true;
+            nivelArr[idx] = 0;
 
             while (cola.Count > 0)
             {
                 int actual = cola.Dequeue();
-
                 orden.Add(actual);
 
                 for (int j = 0; j < total; j++)
@@ -151,12 +99,58 @@ namespace Campus_UDB
                     {
                         visitado[j] = true;
                         padre[j] = actual;
+                        nivelArr[j] = nivelArr[actual] + 1;
                         cola.Enqueue(j);
                     }
                 }
             }
 
-            return (orden.ToArray(), padre);
+            return (orden.ToArray(), padre, nivelArr);
+        }
+
+        public string RecorridoBFS(string inicio)
+        {
+            int idx = BuscarIndice(inicio);
+            var (orden, padre, nivel) = CoreBFS(idx);
+
+            StringBuilder sb = new StringBuilder();
+            sb.AppendLine($"=== RECORRIDO BFS desde: {nombres[idx]} ({inicio}) ===\n");
+
+            int nivelActual = 0;
+            StringBuilder linea = new StringBuilder($"Nivel 0: ");
+            bool primeroEnNivel = true;
+
+            for (int i = 0; i < orden.Length; i++)
+            {
+                int nodo = orden[i];
+                int niv = nivel[nodo] < 0 ? 0 : nivel[nodo];
+
+                if (niv != nivelActual)
+                {
+                    sb.AppendLine(linea.ToString());
+                    nivelActual = niv;
+                    linea = new StringBuilder($"Nivel {niv}: ");
+                    primeroEnNivel = true;
+                }
+
+                if (!primeroEnNivel)
+                    linea.Append(" | ");
+
+                linea.Append($"{nombres[nodo]} ({claves[nodo]})");
+                primeroEnNivel = false;
+            }
+
+            sb.AppendLine(linea.ToString());
+            sb.AppendLine($"\nTotal de edificios visitados: {orden.Length}");
+
+            return sb.ToString();
+        }
+
+        public (int[] orden, int[] padre) ObtenerOrdenBFS(string inicio)
+        {
+            int idx = BuscarIndice(inicio);
+            var (orden, padre, _) = CoreBFS(idx);
+            return (orden, padre);
         }
 
         public int[] ObtenerCaminoMasCorto(string inicio, string destino)
@@ -224,10 +218,9 @@ namespace Campus_UDB
             return camino.ToArray();
         }
 
-
-        public string MostrarCaminoMasCorto(string inicio, string destino)
+        public string MostrarCaminoMasCorto(string inicio, string destino, int[] caminoPrecalculado = null)
         {
-            int[] camino = ObtenerCaminoMasCorto(inicio, destino);
+            int[] camino = caminoPrecalculado ?? ObtenerCaminoMasCorto(inicio, destino);
 
             StringBuilder sb = new StringBuilder();
 
@@ -249,6 +242,19 @@ namespace Campus_UDB
             sb.AppendLine($"\n\nDistancia total: {distanciaTotal} metros");
 
             return sb.ToString();
+        }
+
+        public List<(int i, int j, string nombreOrigen, string nombreDestino, int distancia)> ObtenerAristas()
+        {
+            var aristas = new List<(int, int, string, string, int)>();
+            for (int i = 0; i < total; i++)
+                for (int j = i + 1; j < total; j++)
+                {
+                    int dist = matriz[i, j];
+                    if (dist > 0)
+                        aristas.Add((i, j, nombres[i], nombres[j], dist));
+                }
+            return aristas;
         }
 
         

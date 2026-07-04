@@ -65,31 +65,8 @@ namespace Campus_UDB
             return 0;
         }
 
-        //  Edificio mas visitado 
-        public string EdificioMasVisitado()
+        private NodoHash[] RecolectarNodos()
         {
-            NodoHash mejor = null;
-
-            for (int i = 0; i < CAPACIDAD; i++)
-            {
-                NodoHash actual = cubetas[i];
-                while (actual != null)
-                {
-                    if (mejor == null || actual.Conteo > mejor.Conteo)
-                        mejor = actual;
-                    actual = actual.Siguiente;
-                }
-            }
-
-            return mejor == null
-                ? "Ninguno"
-                : $"{mejor.Nombre} ({mejor.Clave}) con {mejor.Conteo} visitas";
-        }
-
-        // Mostrar estadssticas ordenadas (burbuja sobre arreglo aux) 
-        public string MostrarEstadisticas()
-        {
-            // Recolectar todos los nodos en un arreglo auxiliar
             NodoHash[] todos = new NodoHash[totalEntradas];
             int k = 0;
             for (int i = 0; i < CAPACIDAD; i++)
@@ -101,6 +78,28 @@ namespace Campus_UDB
                     actual = actual.Siguiente;
                 }
             }
+            return todos;
+        }
+
+        public string EdificioMasVisitado()
+        {
+            NodoHash mejor = null;
+
+            foreach (NodoHash nodo in RecolectarNodos())
+            {
+                if (mejor == null || nodo.Conteo > mejor.Conteo)
+                    mejor = nodo;
+            }
+
+            return mejor == null
+                ? "Ninguno"
+                : $"{mejor.Nombre} ({mejor.Clave}) con {mejor.Conteo} visitas";
+        }
+
+        public string MostrarEstadisticas()
+        {
+            NodoHash[] todos = RecolectarNodos();
+            int k = todos.Length;
 
             // Ordenar por conteo descendente 
             for (int i = 0; i < k - 1; i++)
