@@ -1,4 +1,5 @@
-﻿using System.Collections.Generic;
+﻿using System;
+using System.Collections.Generic;
 using System.Text;
 
 namespace Campus_UDB
@@ -26,9 +27,33 @@ namespace Campus_UDB
             return -1;
         }
 
-        
+        // Resuelve el indice de una clave o lanza una excepcion clara si no existe.
+        private int ResolverIndice(string clave, string nombreParametro)
+        {
+            int idx = BuscarIndice(clave);
+            if (idx == -1)
+                throw new ArgumentException(
+                    $"El edificio con clave '{clave}' no existe en el grafo.",
+                    nombreParametro);
+            return idx;
+        }
+
         public void AgregarEdificio(string clave, string nombre)
         {
+            if (string.IsNullOrWhiteSpace(clave))
+                throw new ArgumentException("La clave del edificio no puede estar vacia.", nameof(clave));
+
+            if (string.IsNullOrWhiteSpace(nombre))
+                throw new ArgumentException("El nombre del edificio no puede estar vacio.", nameof(nombre));
+
+            if (total >= claves.Length)
+                throw new InvalidOperationException(
+                    $"No se pueden agregar mas edificios: capacidad maxima ({claves.Length}) alcanzada.");
+
+            if (BuscarIndice(clave) != -1)
+                throw new ArgumentException(
+                    $"Ya existe un edificio con la clave '{clave}'.", nameof(clave));
+
             claves[total] = clave;
             nombres[total] = nombre;
             total++;
@@ -36,14 +61,18 @@ namespace Campus_UDB
 
         public void AgregarCamino(string origen, string destino, int distancia)
         {
-            int i = BuscarIndice(origen);
-            int j = BuscarIndice(destino);
+            if (distancia <= 0)
+                throw new ArgumentOutOfRangeException(
+                    nameof(distancia), distancia, "La distancia debe ser mayor que cero.");
 
-            if (i != -1 && j != -1)
-            {
-                matriz[i, j] = distancia;
-                matriz[j, i] = distancia;
-            }
+            int i = ResolverIndice(origen, nameof(origen));
+            int j = ResolverIndice(destino, nameof(destino));
+
+            if (i == j)
+                throw new ArgumentException("El origen y el destino no pueden ser el mismo edificio.");
+
+            matriz[i, j] = distancia;
+            matriz[j, i] = distancia;
         }
 
         public string MostrarGrafo()
@@ -72,7 +101,7 @@ namespace Campus_UDB
 
         public string RecorridoBFS(string inicio)
         {
-            int idx = BuscarIndice(inicio);
+            int idx = ResolverIndice(inicio, nameof(inicio));
 
             StringBuilder sb = new StringBuilder();
 
@@ -134,7 +163,7 @@ namespace Campus_UDB
             Queue<int> cola = new Queue<int>();
             List<int> orden = new List<int>();
 
-            int idx = BuscarIndice(inicio);
+            int idx = ResolverIndice(inicio, nameof(inicio));
 
             cola.Enqueue(idx);
             visitado[idx] = true;
@@ -161,8 +190,8 @@ namespace Campus_UDB
 
         public int[] ObtenerCaminoMasCorto(string inicio, string destino)
         {
-            int origen = BuscarIndice(inicio);
-            int fin = BuscarIndice(destino);
+            int origen = ResolverIndice(inicio, nameof(inicio));
+            int fin = ResolverIndice(destino, nameof(destino));
 
             int[] distancia = new int[total];
             bool[] visitado = new bool[total];
@@ -211,6 +240,11 @@ namespace Campus_UDB
                 }
             }
 
+            // Si el destino quedo inalcanzable no hay camino: devolver vacio
+            // en lugar de un camino ficticio de un solo nodo.
+            if (distancia[fin] == int.MaxValue)
+                return new int[0];
+
             List<int> camino = new List<int>();
 
             int nodo = fin;
@@ -232,6 +266,12 @@ namespace Campus_UDB
             StringBuilder sb = new StringBuilder();
 
             sb.AppendLine("=== CAMINO MÁS CORTO ===\n");
+
+            if (camino.Length == 0)
+            {
+                sb.AppendLine($"No existe un camino entre {inicio} y {destino}.");
+                return sb.ToString();
+            }
 
             int distanciaTotal = 0;
 
