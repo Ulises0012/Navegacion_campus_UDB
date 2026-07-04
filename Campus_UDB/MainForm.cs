@@ -139,12 +139,7 @@ namespace Campus_UDB
                 }
             }
 
-            foreach (int idx in orden)
-            {
-                tablaHash.RegistrarVisita(
-                    grafo.GetClave(idx),
-                    grafo.GetNombre(idx));
-            }
+            RegistrarVisitas(orden);
 
             rtbResultados.Text = grafo.RecorridoBFS(origen);
 
@@ -180,16 +175,11 @@ namespace Campus_UDB
                         ClaveArista(camino[i], camino[i + 1]));
                 }
 
-                foreach (int idx in camino)
-                {
-                    tablaHash.RegistrarVisita(
-                        grafo.GetClave(idx),
-                        grafo.GetNombre(idx));
-                }
+                RegistrarVisitas(camino);
             }
 
             rtbResultados.Text =
-                grafo.MostrarCaminoMasCorto(origen, destino);
+                grafo.MostrarCaminoMasCorto(origen, destino, camino);
 
             picGrafo.Invalidate();
         }
@@ -202,13 +192,8 @@ namespace Campus_UDB
         private void BtnMinHeap_Click(object sender, EventArgs e)
         {
             minHeap = new MinHeap();
-            for (int i = 0; i < grafo.GetTotal(); i++)
-                for (int j = i + 1; j < grafo.GetTotal(); j++)
-                {
-                    int dist = grafo.GetDistancia(i, j);
-                    if (dist > 0)
-                        minHeap.Insertar(grafo.GetNombre(i), grafo.GetNombre(j), dist);
-                }
+            foreach (var arista in grafo.ObtenerAristas())
+                minHeap.Insertar(arista.nombreOrigen, arista.nombreDestino, arista.distancia);
             rtbResultados.Text = minHeap.MostrarRutasOrdenadas();
         }
 
@@ -236,66 +221,58 @@ namespace Campus_UDB
             Font fuenteClave = new Font("Segoe UI", 11f, FontStyle.Bold);
 
             // 1. Dibujar aristas
-            for (int i = 0; i < grafo.GetTotal(); i++)
+            foreach (var arista in grafo.ObtenerAristas())
             {
-                for (int j = i + 1; j < grafo.GetTotal(); j++)
+                int i = arista.i, j = arista.j, dist = arista.distancia;
+                string key = ClaveArista(i, j);
+                bool resaltada = aristasResaltadas.Contains(key);
+
+                using (Pen lapiz = resaltada
+                    ? new Pen(Color.FromArgb(80, 190, 110), 3f)
+                    : new Pen(Color.FromArgb(190, 190, 190), 1.5f))
                 {
-                    int dist = grafo.GetDistancia(i, j);
-                    if (dist == 0) continue;
-
-                    string key = ClaveArista(i, j);
-                    bool resaltada = aristasResaltadas.Contains(key);
-
-                    Pen lapiz = resaltada
-                        ? new Pen(Color.FromArgb(80, 190, 110), 3f)
-                        : new Pen(Color.FromArgb(190, 190, 190), 1.5f);
-
                     g.DrawLine(lapiz, posiciones[i], posiciones[j]);
-                    lapiz.Dispose();
-
-                    // Etiqueta de distancia centrada en la arista
-                    int mx = (posiciones[i].X + posiciones[j].X) / 2;
-                    int my = (posiciones[i].Y + posiciones[j].Y) / 2;
-
-                    SizeF sz = g.MeasureString($"{dist}m", fuenteDistancia);
-                    RectangleF bg = new RectangleF(mx - sz.Width / 2 - 2, my - sz.Height / 2 - 1, sz.Width + 4, sz.Height + 2);
-                    g.FillRectangle(new SolidBrush(Color.FromArgb(245, 245, 245)), bg);
-                    g.DrawString($"{dist}m", fuenteDistancia,
-                        new SolidBrush(resaltada ? Color.FromArgb(40, 130, 60) : Color.FromArgb(120, 120, 120)),
-                        mx - sz.Width / 2, my - sz.Height / 2);
                 }
+
+                int mx = (posiciones[i].X + posiciones[j].X) / 2;
+                int my = (posiciones[i].Y + posiciones[j].Y) / 2;
+
+                SizeF sz = g.MeasureString($"{dist}m", fuenteDistancia);
+                RectangleF bg = new RectangleF(mx - sz.Width / 2 - 2, my - sz.Height / 2 - 1, sz.Width + 4, sz.Height + 2);
+
+                using (var brushBg = new SolidBrush(Color.FromArgb(245, 245, 245)))
+                    g.FillRectangle(brushBg, bg);
+
+                using (var brushTxt = new SolidBrush(resaltada ? Color.FromArgb(40, 130, 60) : Color.FromArgb(120, 120, 120)))
+                    g.DrawString($"{dist}m", fuenteDistancia, brushTxt, mx - sz.Width / 2, my - sz.Height / 2);
             }
 
             // 2. Dibujar nodos
-            for (int i = 0; i < grafo.GetTotal(); i++)
+            using (var brushSombra = new SolidBrush(Color.FromArgb(40, 0, 0, 0)))
+            using (var brushTexto = new SolidBrush(Color.FromArgb(60, 60, 60)))
+            using (var sf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center })
             {
-                Point p = posiciones[i];
-                Rectangle rect = new Rectangle(p.X - radio, p.Y - radio, radio * 2, radio * 2);
-
-                // Sombra suave
-                Rectangle sombra = new Rectangle(p.X - radio + 3, p.Y - radio + 3, radio * 2, radio * 2);
-                g.FillEllipse(new SolidBrush(Color.FromArgb(40, 0, 0, 0)), sombra);
-
-                // Circulo relleno
-                g.FillEllipse(new SolidBrush(coloresNodo[i]), rect);
-
-                // Borde
-                g.DrawEllipse(new Pen(DarkenColor(coloresNodo[i]), 2), rect);
-
-                // Letra clave centrada
-                StringFormat sf = new StringFormat
+                for (int i = 0; i < grafo.GetTotal(); i++)
                 {
-                    Alignment = StringAlignment.Center,
-                    LineAlignment = StringAlignment.Center
-                };
-                g.DrawString(grafo.GetClave(i), fuenteClave, Brushes.White, rect, sf);
+                    Point p = posiciones[i];
+                    Rectangle rect = new Rectangle(p.X - radio, p.Y - radio, radio * 2, radio * 2);
 
-                // Nombre debajo del nodo
-                string nombreCorto = NombreCorto(grafo.GetNombre(i));
-                SizeF szNombre = g.MeasureString(nombreCorto, fuenteNombre);
-                g.DrawString(nombreCorto, fuenteNombre,
-                    new SolidBrush(Color.FromArgb(60, 60, 60)),
-                    p.X - szNombre.Width / 2, p.Y + radio + 4);
+                    Rectangle sombra = new Rectangle(p.X - radio + 3, p.Y - radio + 3, radio * 2, radio * 2);
+                    g.FillEllipse(brushSombra, sombra);
+
+                    using (var brushNodo = new SolidBrush(coloresNodo[i]))
+                        g.FillEllipse(brushNodo, rect);
+
+                    using (var penBorde = new Pen(DarkenColor(coloresNodo[i]), 2))
+                        g.DrawEllipse(penBorde, rect);
+
+                    g.DrawString(grafo.GetClave(i), fuenteClave, Brushes.White, rect, sf);
+
+                    string nombreCorto = NombreCorto(grafo.GetNombre(i));
+                    SizeF szNombre = g.MeasureString(nombreCorto, fuenteNombre);
+                    g.DrawString(nombreCorto, fuenteNombre, brushTexto,
+                        p.X - szNombre.Width / 2, p.Y + radio + 4);
+                }
             }
 
             // 3. Leyenda
@@ -309,7 +286,6 @@ namespace Campus_UDB
         private void DibujarLeyenda(Graphics g)
         {
             int x = 8, y = picGrafo.Height - 30;
-            Font fLeyenda = new Font("Segoe UI", 7.5f);
 
             var items = new (Color color, string texto)[]
             {
@@ -320,18 +296,30 @@ namespace Campus_UDB
                 (ColorCamino,   "Camino"),
             };
 
-            foreach (var (color, texto) in items)
+            using (Font fLeyenda = new Font("Segoe UI", 7.5f))
+            using (var brushTexto = new SolidBrush(Color.FromArgb(60, 60, 60)))
             {
-                g.FillEllipse(new SolidBrush(color), x, y, 12, 12);
-                g.DrawEllipse(new Pen(DarkenColor(color), 1), x, y, 12, 12);
-                g.DrawString(texto, fLeyenda, new SolidBrush(Color.FromArgb(60, 60, 60)), x + 16, y - 1);
-                x += 80;
+                foreach (var (color, texto) in items)
+                {
+                    using (var brushColor = new SolidBrush(color))
+                    using (var penBorde = new Pen(DarkenColor(color), 1))
+                    {
+                        g.FillEllipse(brushColor, x, y, 12, 12);
+                        g.DrawEllipse(penBorde, x, y, 12, 12);
+                    }
+                    g.DrawString(texto, fLeyenda, brushTexto, x + 16, y - 1);
+                    x += 80;
+                }
             }
-
-            fLeyenda.Dispose();
         }
 
         // ── Helpers ────────────────────────────────────────────────────
+
+        private void RegistrarVisitas(int[] indices)
+        {
+            foreach (int idx in indices)
+                tablaHash.RegistrarVisita(grafo.GetClave(idx), grafo.GetNombre(idx));
+        }
 
         private string ClaveArista(int i, int j)
             => i < j ? $"{i}-{j}" : $"{j}-{i}";
