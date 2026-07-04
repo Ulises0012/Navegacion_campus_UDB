@@ -1,5 +1,34 @@
-".vs/" 
-"bin/" 
-"obj/" 
-"*.user" 
-"Campus_UDB/.vs/" 
+# Visual Studio metadata
+.vs/
+
+# Build output
+bin/
+obj/
+
+# User-specific files
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+
+# Build results
+[Dd]ebug/
+[Rr]elease/
+x64/
+x86/
+
+# NuGet
+[Pp]ackages/
+*.nupkg
+**/[Pp]ackages/build/
+
+# Compiled files
+*.dll
+*.exe
+*.pdb
+
+# OS files
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+.DS_Store

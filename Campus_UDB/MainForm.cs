@@ -122,6 +122,12 @@ namespace Campus_UDB
             int[] orden = resultado.orden;
             int[] padre = resultado.padre;
 
+            if (orden.Length == 0)
+            {
+                rtbResultados.Text = "Error: nodo origen no válido.";
+                return;
+            }
+
             coloresNodo[orden[0]] = ColorOrigen;
 
             for (int i = 1; i < orden.Length; i++)

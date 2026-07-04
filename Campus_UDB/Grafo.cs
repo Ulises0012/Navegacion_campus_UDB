@@ -29,6 +29,9 @@ namespace Campus_UDB
         
         public void AgregarEdificio(string clave, string nombre)
         {
+            if (total >= claves.Length)
+                return;
+
             claves[total] = clave;
             nombres[total] = nombre;
             total++;
@@ -36,6 +39,9 @@ namespace Campus_UDB
 
         public void AgregarCamino(string origen, string destino, int distancia)
         {
+            if (distancia < 0)
+                return;
+
             int i = BuscarIndice(origen);
             int j = BuscarIndice(destino);
 
@@ -73,6 +79,9 @@ namespace Campus_UDB
         public string RecorridoBFS(string inicio)
         {
             int idx = BuscarIndice(inicio);
+
+            if (idx < 0 || idx >= total)
+                return "Error: edificio de inicio no encontrado.";
 
             StringBuilder sb = new StringBuilder();
 
@@ -125,6 +134,11 @@ namespace Campus_UDB
 
         public (int[] orden, int[] padre) ObtenerOrdenBFS(string inicio)
         {
+            int idx = BuscarIndice(inicio);
+
+            if (idx < 0 || idx >= total)
+                return (new int[0], new int[0]);
+
             bool[] visitado = new bool[total];
             int[] padre = new int[total];
 
@@ -133,8 +147,6 @@ namespace Campus_UDB
 
             Queue<int> cola = new Queue<int>();
             List<int> orden = new List<int>();
-
-            int idx = BuscarIndice(inicio);
 
             cola.Enqueue(idx);
             visitado[idx] = true;
@@ -163,6 +175,9 @@ namespace Campus_UDB
         {
             int origen = BuscarIndice(inicio);
             int fin = BuscarIndice(destino);
+
+            if (origen < 0 || origen >= total || fin < 0 || fin >= total)
+                return new int[0];
 
             int[] distancia = new int[total];
             bool[] visitado = new bool[total];
